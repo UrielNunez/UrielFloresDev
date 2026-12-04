@@ -1,10 +1,19 @@
 (() => {
     const selector = document.getElementById('portfolio-language');
-    const storageKey = 'portfolio-language';
     const attributes = ['aria-label', 'placeholder', 'alt'];
     const originals = new WeakMap();
     const options = selector.querySelectorAll('button');
     let language = 'es';
+
+    function browserLanguage() {
+        const preferences = navigator.languages?.length
+            ? navigator.languages : [navigator.language];
+        for (const locale of preferences) {
+            const code = String(locale ?? '').toLowerCase().split(/[-_]/)[0];
+            if (code === 'es' || code === 'en') return code;
+        }
+        return 'en';
+    }
 
     function translate(node, value, key) {
         const records = originals.get(node) ?? new Map();
@@ -61,9 +70,11 @@
         window.dispatchEvent(new Event('portfolio-language-change'));
     }
 
-    let savedLanguage;
-    try { savedLanguage = localStorage.getItem(storageKey); } catch {}
-    setLanguage(savedLanguage);
+    // Re-detect on every visit; old saved selections must not override the device.
+    setLanguage(browserLanguage());
+    window.addEventListener('languagechange', () => {
+        if (!changing) setLanguage(browserLanguage());
+    });
     observer.observe(document.body, {
         subtree: true, childList: true, characterData: true,
         attributes: true, attributeFilter: attributes
@@ -92,7 +103,6 @@
                 await new Promise(resolve => setTimeout(resolve, 450));
             }
             setLanguage(nextLanguage);
-            try { localStorage.setItem(storageKey, language); } catch {}
             if (!reducedMotion) {
                 await new Promise(resolve => setTimeout(resolve, 330));
                 document.body.classList.remove('language-loading');
